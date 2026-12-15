@@ -26,4 +26,124 @@ Offline, open-source desktop engineering simulation for practical mechanical des
 - Architecture diagrams and rationale for engineering trade-offs.
 - Source code links and selected snippets once accessible and approved for portfolio use.
 
-No actual application screenshots or source files were available in this collection session. Do not substitute conceptual mockups for real results. Separate reported, personally tested, independently validated and planned features. Review rights and confidentiality before adding evidence to this public repository.
+At the initial collection session, no actual application screenshots or source files were available. Two actual application screenshots have since been published in the gallery; local source and new solver logs have not yet been reviewed. Do not substitute conceptual mockups for real results. Separate reported, personally tested, independently validated and planned features. Review rights and confidentiality before adding evidence to this public repository.
+
+
+---
+
+# Latest development record — December 15–16, 2026
+
+The decisions below supersede conflicting earlier proposals. They are based on project discussions and user testing, not an independent inspection of the current local source.
+
+## December 15–16, 2026 — Evidence and user testing
+
+**Status:** Observed in screenshots / user-reported
+
+The user supplied two real stress visualization screenshots, now in the project gallery. One shows four applied force labels (500 N and 1,000 N on each upper arm), numbered region markers and a displayed von Mises range of 0–53.8 MPa. The other shows a ribbed bracket with a 10,000 N load label and a displayed range of 0–17.6 MPa. These establish visualization progress, not solver accuracy, peak stresses or failure loads.
+
+FDM testing of a relatively simple part at three outer walls, 25% rectilinear infill produced 1,680,144 occupied cells and 1,240,218 merged bricks against a 40,000-brick budget (31.0 times the limit). The alternative fast baseline requested separate fixed and loaded faces. The user also reported that overall and orientation optimization fail because analysis exceeds its budget. Exact code-level causes have not been verified.
+
+Other reported usability issues: the Return to FDM button is hard to find; loads and constraints are buried in text; prerequisites are unclear; optimization and topology comparison present too many competing numbers; and some topology surfaces remain unexpectedly flat. Preserve these as regression targets, not evidence of a confirmed diagnosis.
+
+## Architecture decision — Separate workspaces, shared numerical infrastructure
+
+**Status:** Agreed design; implementation pending verification
+
+Keep conventional Structural Analysis, Topology Optimization and FDM Printing as distinct interfaces. Share CAD import, geometry, meshing, solver and boundary-condition infrastructure. FDM-specific stress, deformation, risk and optimization remain in FDM. An optional Switch to FDM action transfers the original geometry and applicable conditions. An earlier proposal to send prepared printed parts back to conventional analysis was superseded.
+
+Python orchestrates compiled tools: PySide6 for the desktop interface, PyVista/VTK for visualization, Gmsh/OpenCASCADE for CAD and meshing, and CalculiX for structural FEM (reported/proposed stack; exact current integration not independently inspected). Reuse mature numerical engines instead of rewriting them without profiling.
+
+One primary analysis action replaces Fast/Detailed selectors. Internally choose the appropriate validated representation and refine automatically. Keep actual model assumptions visible in optional technical details. Preserve original CAD, independent workspace state, physical load regions and result invalidation after relevant changes.
+
+## Numerical design — Multiscale printed-part mechanics
+
+**Status:** Agreed architecture; implementation and validation pending
+
+FDM differs from a conventional solid in both material anisotropy (extrusion and interlayer directions) and porosity (walls, shells and internal voids). A scalar modulus multiplied by infill fraction cannot represent these effects reliably.
+
+Use a hybrid shell–core representation: explicit perimeter walls and solid top/bottom layers with directional printed-material properties; a homogenized porous core with pattern- and density-dependent stiffness. Where practical, align local wall material axes to the perimeter extrusion direction. The separate regions retain material distribution about the neutral axis, important in bending.
+
+Support orthotropic elasticity with Ex, Ey, Ez, Gxy, Gxz, Gyz and three independent Poisson ratios; enforce reciprocal consistency and positive-definite stiffness. Use a more general tensor when symmetry assumptions are not justified. Rotate local material axes relative to the physical loads when print orientation changes.
+
+Use representative volume element (RVE) homogenization with six independent macroscopic strain cases (three normal and three shear), appropriate periodic or validated boundary conditions and volume-averaged stresses to determine effective stiffness. Cache by material, pattern, density, extrusion width, layer height, bonding and orientation as applicable. Validate against explicit cells and published measurements. Stiffness does not establish strength.
+
+Separate manufacturing, preview and analysis resolutions. Estimate elements, degrees of freedom and memory before solving; use local explicit refinement or submodels where scale separation is insufficient, such as regions with only a few infill cells. Do not silently change physical print settings or disable safeguards. If reliability cannot be established, report the limitation.
+
+Retain the mini-slicer concept: 400 × 400 mm bed, face placement, XYZ rotation, section/layer inspection, modeled volume, estimated mass and achieved infill fraction. Default: PLA, three walls, 25% infill, 0.42 mm extrusion width, 0.2 mm layers, four top/bottom layers. Evaluate rectilinear, grid, gyroid, honeycomb and cubic (triangular if supported); no universal strongest pattern.
+
+## Material database and failure assessment
+
+**Status:** Research and implementation planned
+
+Construct a local offline library from published experimental data, manufacturer datasheets and validated numerical characterization. Prioritize PLA and PETG, then ABS, ASA, PA, PC, TPU and carbon-fiber-filled grades where reliable data exists. Record grade, orientation, printing parameters, test conditions, uncertainties and source provenance; distinguish measured, calculated and estimated properties. Do not invent missing constants or combine incompatible datasets as if exact.
+
+Use directional tensile, compressive and shear limits in material coordinates. Initial proposed criterion: maximum ratio of each normal/shear stress component to its applicable directional limit (FI); for a supported proportional linear load case, estimated material-limit multiplier = 1/FI. Separate allowable service load at target safety factor from material-limit estimate. Von Mises alone is insufficient for anisotropic FDM failure assessment.
+
+Report unsupported strength quantities as unavailable, rather than inferring them from elastic stiffness. Consider calibrated Tsai–Hill or Tsai–Wu only when coefficients and evidence justify them. Distinguish interlayer tension, wall stress, core shear and deformation; buckling, fatigue, creep and fracture require appropriate additional analysis.
+
+Physical coupon testing is deferred until the software is mature. Published experimental results are the initial data source; future tensile, shear, compression and bending tests will provide independent validation, not a prerequisite for development.
+
+## Optimization — Strength per unit mass
+
+**Status:** Agreed objective; existing operations reported failing
+
+Optimize Overall should automatically establish the baseline, evaluate feasible combinations of wall count, infill density and all sufficiently characterized supported patterns, and recommend the highest estimated load-capacity-to-mass ratio among tested feasible candidates. The previous default Pareto knee recommendation is superseded; keep it as a secondary option alongside maximum strength and lightest acceptable configuration.
+
+Preserve required service loads, minimum safety margin and applicable displacement limits. For multiple forces use a consistent proportional load-case multiplier rather than an arbitrary scalar sum. If no candidate qualifies, state this. Do not present estimated limit loads as measured breaking loads.
+
+Screen candidates with the validated automatic model, cache reusable characterization and refine/independently validate promising finalists as feasible. Report actual search coverage and unsupported patterns; do not claim a global optimum. Orientation search has separate arbitrary-orientation and flat-face modes and must transform material axes without moving physical load locations.
+
+Primary output: one recommended configuration, wall count, density, pattern, mass, estimated capacity, safety factor and efficiency change relative to baseline. Apply only on user request. Pareto frontier and detailed candidates remain accessible through a small graph icon rather than dominating the results panel.
+
+## Topology optimization — Algorithm and geometry quality
+
+**Status:** Observed symptoms; improvement plan
+
+Investigate whether unexpectedly flat surfaces arise from excessive passive-solid masks, and whether jagged geometry or thin connections arise from filtering, sensitivity updates or reconstruction. These are hypotheses, not confirmed defects.
+
+Benchmark against established SIMP/BESO implementations. In density-based SIMP, element stiffness interpolates with density; minimize compliance Fᵀu subject to volume constraints and repeatedly solve/update the load paths. Use consistent sensitivities, density/sensitivity filtering, projection, minimum feature size, mesh-dependency controls and convergence. Compliance minimization is not proof of failure strength.
+
+Replace mandatory broad interface confirmation with minimal physical protection of required load and mounting regions. Provide optional cylindrical hole preservation (selected/all detected holes and adequate surrounding material) and manual protected/forbidden regions. Avoid preserving arbitrary full faces or exterior skins; retain sufficient material for physically meaningful load transfer.
+
+Reconstruct smooth, watertight geometry from the density field using suitable isosurface extraction, controlled smoothing and repair. Check connectivity, thickness, self-intersections, volume and design domain. Independently remesh and analyze the actual reconstructed shape.
+
+Redesign comparison around synchronized original/optimized geometry and four prominent metrics: weight reduction, estimated load capacity retained, strength-to-weight improvement and safety factor. Show stiffness/displacement instead when failure strength is unavailable. Keep compliance, stresses, mesh statistics and convergence in expandable technical details. Validation status must be explicit.
+
+## Reference implementations and research direction
+
+**Status:** Candidates for investigation, not claimed dependencies
+
+Strecs3D / StrecsFEM: investigate its documented CalculiX FEM integration, stress-field processing, regional infill assignment and slicer export. Distinguish stress-driven infill assignment from a validated structural simulation of the resulting print. Adaptive infill and regional 3MF export are future options, not immediate priorities.
+
+CalculiX BESO: investigate compatibility with the existing solver and evolutionary optimization. FEniTop: study density filtering, scalable solves and geometry processing. Top3d and DTU TopOpt: reference SIMP, sensitivities and filtering. TOP3D_XL: investigate matrix-free large-scale methods. Verify current repository locations, licenses, benchmark results and integration suitability before incorporating source code.
+
+Research priorities include directional FDM coupon data, RVE homogenization and pattern-specific effective properties. The application should remain offline after installation. Maintain source URLs/DOIs and data provenance; no literature values are presented here as validated FormaSim material constants.
+
+- [Strecs3D](https://github.com/tomohiron907/Strecs3D)
+- [CalculiX BESO](https://github.com/calculix/beso)
+- [FEniTop (candidate repository)](https://github.com/missionlab/fenitop)
+- [Top3d](https://github.com/kliu99/Top3d)
+- [DTU TopOpt](https://www.topopt.mek.dtu.dk/apps-and-software/efficient-topology-optimization-in-matlab)
+- [TOP3D_XL](https://github.com/PSLer/TOP3D_XL)
+
+## Usability and workflow decisions
+
+**Status:** Requested improvements; implementation pending verification
+
+Design principle: simple by default, technically rigorous underneath, details on demand. Keep the neutral charcoal interface. Use recognizable icons, tooltips and accessibility labels for universal New/Open/Save/Import/Export/Undo/Redo/Settings actions; retain text for domain-specific Run Analysis and Optimize actions.
+
+Show a dedicated persistent Loads & Constraints panel across workspaces, with magnitudes, directions, regions, edit/delete/enable controls and model highlighting. Preserve explicit Add/Select/Preview/Done/Cancel editing; prevent accidental geometry selection and scroll-wheel parameter changes. Place Done — Return to FDM immediately below the boundary-condition controls.
+
+Use state-driven availability: grey out unavailable actions and explain missing prerequisites on hover. Show a clear next action. Automatically perform valid prerequisite calculations rather than requiring ambiguous separate steps.
+
+Preserve smooth stress visualization, adaptive percentile default color ranges, full/custom limits, separate numerical maxima and numbered clickable structural-risk markers. Distinguish clipped ranges from physical limits and provide appropriate material-specific risk assessment.
+
+## Development roadmap and evidence policy
+
+**Status:** Prioritized plan
+
+P0: reproduce the FDM budget and baseline boundary-condition failures; repair mapping; establish automatic resource-aware anisotropic shell–core analysis and research-based material/failure characterization. P1: improve FDM navigation and visible loads; minimal topology protection, benchmark algorithms, reconstruct and validate geometry; simplify topology comparison and toolbar. P2: repair orientation and overall optimization, evaluate supported patterns and provide one clear recommendation with optional graph.
+
+Future: independent physical specimen validation, adaptive infill, regional 3MF export, manufacturing-aware topology (unrestricted, minimize supports, no additional supports relative to existing geometry).
+
+Maintain regression tests, numerical benchmark logs, Windows application test evidence, actual screenshots, code/algorithm summaries, source provenance, failed iterations and before/after comparisons. Checkpoint development in PROGRESS.md and preserve existing branches. Neither the latest local implementation nor new numerical results have been independently reviewed in this portfolio update.
