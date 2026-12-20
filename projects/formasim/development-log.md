@@ -241,3 +241,30 @@ Physical comparisons used the supplied ASTM specimen and [published tensile meas
 **Status:** Requested, implementation and verification pending.
 
 Replace dense layer-line rendering with sparse, evenly spaced build-plane contours intersecting the part, for orientation only; distinguish them from actual toolpaths, preserve actual layer height and analysis geometry, and retain loads, constraints and directional stress overlays. User observed only Grid and Rectilinear on the Overall Optimization graph: audit the actual candidate list, screening, feasibility, solver failures and graph filters. Include all mechanically supported and characterized infill patterns; explicitly report unsupported, failed and infeasible cases. Automatically apply the best feasible verified-by-current-model candidate for estimated capacity per mass, update the active settings and matching results together, preserve original configuration and undo, and keep the graph optional. If capacity is not supported or no feasible result exists, do not claim a reliable strength optimum or replace settings silently. Carry forward the 0.9.0 engineering priorities: deposited geometry, measured mass, wall/core geometry, orthotropic material properties, directional pattern stiffness, gauge and grip conditions, frozen calibration and held-out validation. Repeat the 21 tensile and 30 infill simulations and regression suite; compare per-case signed/absolute errors, pattern rankings, mass, mesh convergence and resource use against the 0.9.0 baseline. Target 5–10% mean experimental stiffness error without overfitting; report achieved values and failures. FDM scope only; implementation and rerun pending.
+
+
+## 0.9.1 — FDM workflow and experimental review (completed)
+
+**Status:** Completed and tested as reported; evidence files pending independent review.
+
+Codex reports six milestone commits on codex/foundation, final commit 716f07e, a clean working tree and no merge into main. Implemented adaptive orientation contours (3–14 guides), optimization across six explicit infill patterns and multiple wall counts/densities, automatic eligible configuration application with matching results and original configuration restoration, optional graph separating preliminary candidates from finalists, extended periodic stiffness characterization, experimental anisotropic material tools and offline toolpath volume auditing with overlap detection.
+
+| Measurement | 0.9.0 | 0.9.1 |
+| --- | --- | --- |
+| Published modulus error | 4.89% | 4.89% |
+| Raw stiffness error | 16.43% | 16.43% |
+| Raw extension error | 20.46% | 20.46% |
+| Mass error, 20% infill | 5.14% | 2.36% |
+| Mass error, 50% infill | 6.51% | 1.99% |
+| Mass error, 80% infill | 6.97% | 1.96% |
+| Open-gauge modulus error | 19.49% | 21.51% |
+
+63 physical-experiment benchmark simulations completed: 51 previous cases plus 12 additional configurations. Correcting specimen thickness using the published nominal volume substantially improved mass prediction; actual deposited path validation was not completed. Separate same-printer material calibration produced modulus errors of 11.23% at 40% infill and 12.87% at 60% infill (calibration/validation separation must be examined in the underlying report). The physical pattern ranking remains incorrect: Honeycomb outperformed the predicted winner. OrcaSlicer exported the project but crashed while slicing. Strength optimization remains engineering screening, not verified failure prediction.
+
+**Source:** [Published infill experiments](https://www.mdpi.com/2073-4360/18/23/3004).
+
+**Software verification:** 59 Windows FDM regression tests passed; nine final workflow/material tests passed and overlap the regression suite; four supplied components passed numerical regressions; offline wheel installation and formatting checks passed.
+
+**Next engineering milestone:** Next: establish actual deposited geometry using successful slicing and independently inspect path classifications, extrusion widths, wall overlap and mass; compare explicit anisotropic simulations against homogenized results; characterize directional bonding from matched specimens with separate calibration and held-out validation. Compare the measurement definitions and boundary conditions directly. Do not expand strength optimization or claim reliable pattern ranking before demonstrating independent agreement. The 21.51% infill modulus error is worse than 0.9.0; preserve this result. Experimental targets remain 5–10% stiffness error and about 5% mass error.
+
+Reported local artifacts: dist/formasim-0.9.1-py3-none-any.whl, portfolio-evidence/0.9.1/README.md, trade5.png, force.png and PROGRESS.md. These have not been transferred to the public archive or independently inspected; all outcomes above are reported by Codex.
