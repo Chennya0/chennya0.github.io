@@ -205,3 +205,32 @@ Scope clarification — December 17, 2026: the immediate engineering verificatio
 ## Experimental benchmark CAD source search
 
 Experimental benchmark source search — December 17, 2026. The 2023 aerospace bracket study (https://doi.org/10.3390/app132413218) documents overall dimensions 107.8 × 50 × 67.3 mm, 10 mm thickness, CAD volume 77,444 mm³, 50% triangular infill, original printed mass 59 g and mean displacement 1.45 mm at 1.5 kN; no publicly downloadable original STEP/STL was located and the article data statement refers to the article itself. Do not treat reconstructed geometry as exact. Better candidate sources: https://data.mendeley.com/datasets/8jxw5533py/2 — associated paper https://pmc.ncbi.nlm.nih.gov/articles/PMC13333362/ explicitly identifies ASTM D638–22_TYPE1_Test Specimen.STEP and raw tensile data for 21 PLA specimens across seven build orientations; use tensile data, not modal validation in current scope. https://data.mendeley.com/datasets/zhygf2vdsr/1 — downloadable STL archive and bending/compression test data for cellular solids. https://data.mendeley.com/datasets/pbj7zcv55y/1 — documented STL geometry, Bambu Studio print projects, PLA-CF characterization, mass and force–displacement data for gyroid energy absorbers; restrict comparison to supported elastic behavior. https://data.mendeley.com/datasets/9dr5zcg9r7/1 — L-bracket experimental data, original CAD availability unconfirmed. Dataset descriptions and article file inventories checked; actual archives not downloaded or simulated in this update. Current Codex prompt not yet sent; immediate scope FDM visualization, optimization and reproducible experimental validation only; topology deferred. Prioritize exact source CAD or original solid-envelope STL plus complete print settings; avoid double-generating infill in already explicit lattice geometry. Separate calibration and held-out validation and retain provenance/licensing.
+
+
+## 0.9.0 — FDM engineering review (December 20, 2026)
+
+**Status:** Experimental comparisons completed, as reported by Codex. Committed locally on `codex/foundation`; working tree reported clean; no merge into main. Independent inspection of the source, CSVs and plots is pending.
+
+| Verification | Reported result |
+| --- | --- |
+| Windows FDM regression suite | 51 passed |
+| Final numerical regression suite | 28 passed |
+| ASTM tensile simulations | 21 completed |
+| Infill simulations | 30 completed |
+| Maximum tensile mesh change | 0.031% |
+| Offline wheel installation | Passed |
+
+Physical comparisons used the supplied ASTM specimen and [published tensile measurements](https://data.mendeley.com/datasets/8jxw5533py/2), plus six infill patterns evaluated against [independent experimental data](https://www.mdpi.com/2073-4360/18/23/3004).
+
+| Measurement | Reported mean error |
+| --- | --- |
+| Published elastic modulus | 4.89% |
+| Raw tensile stiffness | 16.43% |
+| Raw tensile extension | 20.46% |
+| Open-gauge infill modulus | 19.49% |
+
+**Engineering finding:** Numerical convergence is encouraging, but experimental accuracy is insufficient. At 50% infill, FormaSim selected Rectilinear while Honeycomb performed best experimentally. Refinement and revised boundary mapping did not resolve the discrepancy. Failed cases were retained and the optimization interface gained a warning. These results do not establish universal accuracy, reliable strength predictions or safe load capacity.
+
+**Next numerical priority:** Match deposited toolpaths, extrusion widths, wall counts, overlap and measured mass before changing material parameters. Review measurement definitions and grip/gauge boundary conditions; characterize the directional stiffness of wall/core geometries for each pattern and density. Freeze calibration before rerunning held-out cases, and assess pattern ranking rather than only aggregate error. Do not correct individual patterns by arbitrary factors or report calibration agreement as independent validation. Maintain the FDM-only validation scope; topology reconstruction remains a separate backlog item.
+
+**Evidence reported to exist locally:** `portfolio-evidence/0.9/README.md`, `force.png`, `accuracy.csv`, `DEVELOPMENT.md`, and `PROGRESS.md`. These local files have not yet been transferred to or independently reviewed for this public archive. Linux, physical bracket validation, ultimate-strength prediction and reliable pattern recommendations remain unverified.
